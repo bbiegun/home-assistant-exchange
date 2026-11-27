@@ -31,6 +31,12 @@ blueprint:
             - domain: vacuum
               supported_features:
                 - vacuum.VacuumEntityFeature.CLEAN_AREA
+    vacuum_1_stop_before_clean_area:
+      name: Stop first vacuum before cleaning each area
+      description: Call vacuum.stop before each vacuum.clean_area action.
+      default: false
+      selector:
+        boolean: {}
     vacuum_2:
       name: Second vacuum
       description: Cleans each area after the first vacuum has finished it (e.g. mopping).
@@ -40,6 +46,12 @@ blueprint:
             - domain: vacuum
               supported_features:
                 - vacuum.VacuumEntityFeature.CLEAN_AREA
+    vacuum_2_stop_before_clean_area:
+      name: Stop second vacuum before cleaning each area
+      description: Call vacuum.stop before each vacuum.clean_area action.
+      default: false
+      selector:
+        boolean: {}
     rooms:
       name: Areas
       description: Areas to clean, in this order. Drag to reorder.
@@ -117,6 +129,8 @@ conditions: !input conditions
 variables:
   vacuum_1: !input vacuum_1
   vacuum_2: !input vacuum_2
+  vacuum_1_stop_before_clean_area: !input vacuum_1_stop_before_clean_area
+  vacuum_2_stop_before_clean_area: !input vacuum_2_stop_before_clean_area
   vacuum_1_name: "{{ state_attr(vacuum_1, 'friendly_name') or vacuum_1 }}"
   vacuum_2_name: "{{ state_attr(vacuum_2, 'friendly_name') or vacuum_2 }}"
   default_rooms: !input rooms
@@ -159,6 +173,13 @@ actions:
                   data:
                     name: Two vacuums
                     message: "{{ vacuum_1_name }} -> start room {{ area_name(repeat.item) }} ({{ repeat.index }}/{{ rooms | count }}), {{ vacuum_1_name }} state={{ states(vacuum_1) }}"
+                - if:
+                    - condition: template
+                      value_template: "{{ vacuum_1_stop_before_clean_area }}"
+                  then:
+                    - action: vacuum.stop
+                      target:
+                        entity_id: "{{ vacuum_1 }}"
                 - action: vacuum.clean_area
                   target:
                     entity_id: "{{ vacuum_1 }}"
@@ -221,6 +242,13 @@ actions:
                   data:
                     name: Two vacuums
                     message: "{{ vacuum_2_name }} -> start room {{ area_name(repeat.item) }} ({{ repeat.index }}/{{ rooms | count }}), {{ vacuum_2_name }} state={{ states(vacuum_2) }}"
+                - if:
+                    - condition: template
+                      value_template: "{{ vacuum_2_stop_before_clean_area }}"
+                  then:
+                    - action: vacuum.stop
+                      target:
+                        entity_id: "{{ vacuum_2 }}"
                 - action: vacuum.clean_area
                   target:
                     entity_id: "{{ vacuum_2 }}"
