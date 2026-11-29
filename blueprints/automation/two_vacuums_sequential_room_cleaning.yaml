@@ -15,6 +15,8 @@ blueprint:
         rooms: [kitchen, bathroom]
     ```    
     
+    Automation logs each step in the trace logbook.
+    
     Usage:
       1. Regular cleaning schedule - create an automation with a time trigger and the rooms' selection.
       2. Manual, custom cleaning - create an automation with empty room list, and fire the start event with custom rooms in the event data
@@ -29,8 +31,6 @@ blueprint:
         entity:
           filter:
             - domain: vacuum
-              supported_features:
-                - vacuum.VacuumEntityFeature.CLEAN_AREA
     vacuum_1_stop_before_clean_area:
       name: Stop first vacuum before cleaning each area
       description: Call vacuum.stop before each vacuum.clean_area action.
@@ -44,8 +44,6 @@ blueprint:
         entity:
           filter:
             - domain: vacuum
-              supported_features:
-                - vacuum.VacuumEntityFeature.CLEAN_AREA
     vacuum_2_stop_before_clean_area:
       name: Stop second vacuum before cleaning each area
       description: Call vacuum.stop before each vacuum.clean_area action.
