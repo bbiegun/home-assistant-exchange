@@ -1,0 +1,130 @@
+blueprint:
+    name: fan_controlled_based_on_a_value
+    description: >-
+      Automate a Xiaomi air purifier fan speed based on a PM2.5 sensor value.
+
+      The fan turns on when the PM2.5 value reaches the minimum on value and
+      turns off when it drops below the off value (the gap between them
+      prevents flapping). Between the minimum and maximum PM2.5 values the
+      favorite level is scaled linearly between the minimum and maximum fan
+      speed. After each update, further sensor changes are ignored for the
+      configured minimum update interval (debounce).
+    source_url: https://github.com/bbiegun/home-assistant-exchange/blob/main/blueprints/automation/fan_speed_control_based_on_a_sensor.yaml
+    domain: automation
+    input:
+      sensor: 
+        name: PM2.5 sensor
+        selector:
+          entity:
+            filter:
+              - domain: sensor
+              - device_class: pm25
+      fan: 
+        name: Air purifier
+        selector:
+          entity:
+            filter:
+              - domain: fan
+      fan_favorite_level: 
+        name: Air purifier favorite level variable
+        selector:
+          entity:
+            filter:
+              - domain: number
+      minimum_on_value:
+        name: Minimum PM2.5 value
+        description: Minimum sensor reading to turn on the fan
+        selector:
+          number:
+            min: 1
+            max: 200
+            mode: box
+      minimum_off_value:
+        name: PM2.5 value to turn off the fan
+        description: The value at which fan is turning off. This prevents fan flaps around the minimum PM2.5 value. This should be lesser or equal then a minimum value
+        selector:
+          number:
+            min: 0
+            max: 100
+            mode: box
+      maximum_value:  
+        name: Maximum PM2.5 value
+        description: Maximum sensor reading for full fan speed
+        selector:
+          number:
+            min: 1
+            max: 200
+            mode: box
+      minimum_fan_speed:
+        name: Minimum available fan speed
+        description: Minimum fan speed level (0-14 in most cases)
+        default: 0
+        selector:
+          number:
+            min: 0
+            max: 20
+            mode: box
+      maximum_fan_speed:
+        name: Maximum available fan speed
+        description: Maximum fan speed level (0-14 in most cases)
+        default: 14
+        selector:
+          number:
+            min: 0
+            max: 20
+            mode: box
+      min_update_interval:
+        name: Minimum interval between updates
+        description: Debounce - after an update, further sensor changes are ignored for this time
+        default:
+          minutes: 2
+        selector:
+          duration:
+
+mode: single
+max_exceeded: silent
+
+trigger:
+  - platform: state
+    entity_id:
+      - !input sensor
+    not_to:
+      - 'unavailable'
+      - 'unknown'
+
+action:
+  - choose:
+    - conditions: '{{ (trigger.to_state.state | int) < minimum_off_value }}'
+      sequence:
+        - service: fan.turn_off
+          entity_id: !input fan
+    - conditions: 
+      - or:
+        - '{{ (states(fan_favorite_level) | int) != target_favorite_level }}'
+        - and:
+          - '{{ (trigger.to_state.state | int) >= minimum_on_value }}' 
+          - condition: state
+            entity_id: !input fan
+            state: 'off'
+      sequence:
+      - service: number.set_value
+        target:
+          entity_id: !input fan_favorite_level
+        data:
+          value: '{{ target_favorite_level }}'
+      - service: fan.set_preset_mode
+        data:
+          preset_mode: 'Favorite'
+        target:
+          entity_id: !input fan
+  - delay: !input min_update_interval
+
+variables:
+  minimum_on_value:  !input minimum_on_value
+  minimum_off_value: !input minimum_off_value
+  maximum_value:  !input maximum_value
+  minimum_fan_speed: !input minimum_fan_speed
+  maximum_fan_speed: !input maximum_fan_speed
+  fan_favorite_level: !input fan_favorite_level
+  target_favorite_level: '{{ [[(((trigger.to_state.state | int) - minimum_on_value) * ((maximum_fan_speed - minimum_fan_speed) / (maximum_value - minimum_on_value)) + minimum_fan_speed) | int, minimum_fan_speed] | max, maximum_fan_speed] | min}}'
+  
