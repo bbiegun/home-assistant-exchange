@@ -1,5 +1,5 @@
 blueprint:
-    name: fan_controlled_based_on_a_value
+    name: Air purifier fan speed based on PM2.5 sensor
     description: >-
       Automate a Xiaomi air purifier fan speed based on a PM2.5 sensor value.
 
